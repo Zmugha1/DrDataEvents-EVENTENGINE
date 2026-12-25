@@ -1,7 +1,9 @@
 // Server-side mail: Gmail API with a refresh token per sender, queue processing, reminder enqueue.
-// Env (Functions scope): SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, GMAIL_CLIENT_ID, GMAIL_CLIENT_SECRET,
-//   GMAIL_GROOM_FROM, GMAIL_GROOM_REFRESH_TOKEN, GMAIL_BRIDE_FROM, GMAIL_BRIDE_REFRESH_TOKEN, SITE_URL (optional)
+// Env (Functions scope): SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, SITE_URL (optional), and per sender:
+//   simple route (preferred): GMAIL_GROOM_FROM + GMAIL_GROOM_APP_PASSWORD, GMAIL_BRIDE_FROM + GMAIL_BRIDE_APP_PASSWORD
+//   OAuth route (optional):   GMAIL_CLIENT_ID, GMAIL_CLIENT_SECRET, GMAIL_GROOM_REFRESH_TOKEN, GMAIL_BRIDE_REFRESH_TOKEN
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
+import nodemailer from 'nodemailer'
 import { renderTemplate, eventLines, reminderDue, buildRawEmail, fmtLongDate } from '../../src/lib/mail'
 
 export const db = (): SupabaseClient => {
@@ -11,11 +13,12 @@ export const db = (): SupabaseClient => {
 }
 const SITE = () => (process.env.SITE_URL ?? 'https://zakkiwedsyasmeen.netlify.app').replace(/\/$/, '')
 
-type Sender = { from: string; refresh: string }
+type Sender = { from: string; appPassword?: string; refresh?: string }
 function sender(side: string | null): Sender | null {
   const s = side === 'bride' ? 'BRIDE' : 'GROOM'
-  const from = process.env[`GMAIL_${s}_FROM`], refresh = process.env[`GMAIL_${s}_REFRESH_TOKEN`]
-  return from && refresh ? { from, refresh } : null
+  const from = process.env[`GMAIL_${s}_FROM`]
+  const appPassword = process.env[`GMAIL_${s}_APP_PASSWORD`], refresh = process.env[`GMAIL_${s}_REFRESH_TOKEN`]
+  return from && (appPassword || refresh) ? { from, appPassword, refresh } : null
 }
 
 async function accessToken(refresh: string): Promise<string> {
@@ -29,7 +32,13 @@ async function accessToken(refresh: string): Promise<string> {
 
 export async function gmailSend(side: string | null, to: string, subject: string, text: string): Promise<void> {
   const s = sender(side); if (!s) throw new Error('sender_not_configured')
-  const tok = await accessToken(s.refresh)
+  if (s.appPassword) {
+    // Gmail SMTP with an App Password. Needs 2-Step Verification on the sender's Google account.
+    const t = nodemailer.createTransport({ host: 'smtp.gmail.com', port: 465, secure: true, auth: { user: s.from, pass: s.appPassword.replace(/\s+/g, '') } })
+    await t.sendMail({ from: s.from, to, subject, text })
+    return
+  }
+  const tok = await accessToken(s.refresh!)
   const r = await fetch('https://gmail.googleapis.com/gmail/v1/users/me/messages/send', { method: 'POST', headers: { Authorization: `Bearer ${tok}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ raw: buildRawEmail(s.from, to, subject, text) }) })
   if (!r.ok) throw new Error('gmail_send: ' + r.status + ' ' + (await r.text()).slice(0, 200))
 }

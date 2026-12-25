@@ -33,14 +33,22 @@ Need an event management system like this? Call Dr. Data. https://drdatadecision
 
 ## Sending email (S5)
 
-Invites and reminders go out through the Gmail API from two mailboxes: groom-side families from Zubia's, bride-side from Asiya's. Queue table `send_queue`; `/api/send` sends on demand from the Guests screen; `send-scheduled` runs daily at 14:00 UTC, queues reminders at 42, 21 and 7 days before reply-by, and sends everything queued. Templates are `site_content` keys `invite_subject`, `invite_body`, `reminder_subject`, `reminder_body`, edited on the Website tab.
+Invites and reminders go out from two mailboxes: groom-side families from Zubia's Gmail, bride-side from Asiya's. Queue table `send_queue`; `/api/send` sends on demand from the Guests screen; `send-scheduled` runs daily at 14:00 UTC, queues reminders at 42, 21 and 7 days before reply-by, and sends everything queued. Templates are `site_content` keys `invite_subject`, `invite_body`, `reminder_subject`, `reminder_body`, edited on the Website tab.
 
-One-time setup, Zubia:
-1. Google Cloud Console → a project → APIs and Services → Enable "Gmail API".
-2. OAuth consent screen: External, app name "Event Engine", add both sender emails as test users. Scope `gmail.send`.
-3. Credentials → Create OAuth client ID → Desktop app. Copy the client ID and secret into Netlify (engine site) as `GMAIL_CLIENT_ID` and `GMAIL_CLIENT_SECRET`, scope Functions, secret.
-4. In PowerShell, in the repo: set the two values for the shell only, run `npx tsx scripts/gmail-token.ts`, sign in as yourself, paste the code, copy the printed refresh token into Netlify as `GMAIL_GROOM_REFRESH_TOKEN`. Add `GMAIL_GROOM_FROM` = your Gmail address.
-5. Repeat step 4 signed in as Asiya for `GMAIL_BRIDE_REFRESH_TOKEN` and `GMAIL_BRIDE_FROM`.
-6. Trigger a deploy. Guests → Send invite on a test family with your own email.
+### Sender setup, the simple way: a Gmail App Password (per sender, once)
 
-Until the env is in, sends land in `send_queue` as `error: sender_not_configured` and the Retry button resends them later.
+1. On the sender's phone or laptop, signed in to that Gmail: https://myaccount.google.com/apppasswords
+   (If it says 2-Step Verification is required, turn that on first at https://myaccount.google.com/signinoptions/two-step-verification, then come back.)
+2. App name: `Event Engine`. Tap Create. Google shows a 16-character password once. Copy it.
+3. In Netlify, engine site, Environment variables, add two, scope Functions, the password marked secret:
+   - `GMAIL_GROOM_FROM` = Zubia's Gmail address, `GMAIL_GROOM_APP_PASSWORD` = the 16 characters
+   - `GMAIL_BRIDE_FROM` = Asiya's Gmail address, `GMAIL_BRIDE_APP_PASSWORD` = her 16 characters
+4. Deploys, Trigger deploy. Then Guests, Send invite on a test family with your own email.
+
+Never paste an app password anywhere but Netlify. To revoke one later: the same Google page, trash icon.
+
+### Sender setup, the OAuth way (optional, not needed if app passwords are in)
+
+Google Cloud project with the Gmail API, a Desktop OAuth client, `GMAIL_CLIENT_ID`, `GMAIL_CLIENT_SECRET`, then `npx tsx scripts/gmail-token.ts` once per sender for `GMAIL_GROOM_REFRESH_TOKEN` / `GMAIL_BRIDE_REFRESH_TOKEN`. The app password route wins when both are set.
+
+Until a sender is configured, sends land in `send_queue` as `error: sender_not_configured` and the Retry button resends them later.
