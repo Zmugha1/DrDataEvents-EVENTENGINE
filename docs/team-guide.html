@@ -4,12 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Wedding Planner Guide</title>
-<meta name="claude:search" content="One-page setup and test guide for the family team running the Zakki and Yasmeen wedding planner (Event Engine). Covers logins, email sender setup with a Gmail app password, filling the website, and a 15-minute invitation test with a checklist. Plain text page in navy and orange.">
+<meta name="claude:search" content="Simple one-page guide for the family running the Zakki and Yasmeen wedding planner: sign in, add families, send invitations by text or WhatsApp from your phone, watch replies, and fill in the website. Short numbered steps in navy and orange.">
 <style>
-:root{--navy:#0B2545;--navy2:#123463;--steel:#8DA9C4;--paper:#F3F6F8;--orange:#F26419;--ink:#13233A;--muted:#5A6B80;--line:#D5DEE8;--card:#fff;--ok:#1B7F4B;--warn:#B45309}
+:root{--navy:#0B2545;--navy2:#123463;--steel:#8DA9C4;--paper:#F3F6F8;--orange:#F26419;--ink:#13233A;--muted:#5A6B80;--line:#D5DEE8;--card:#fff}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--paper:#0F1B2D;--card:#162640;--ink:#EEF2F6;--muted:#A7B4C4;--line:#2A3B55;--steel:#6F8CAB}}
 :root[data-theme="dark"]{--paper:#0F1B2D;--card:#162640;--ink:#EEF2F6;--muted:#A7B4C4;--line:#2A3B55;--steel:#6F8CAB}
-*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.55 Archivo,system-ui,sans-serif}
 a{color:var(--navy2)}@media (prefers-color-scheme:dark){a{color:var(--steel)}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
@@ -17,101 +17,85 @@ a{color:var(--navy2)}@media (prefers-color-scheme:dark){a{color:var(--steel)}}
 </head>
 <body>
 <style>
-.wrap{max-width:860px;margin:0 auto;padding:32px 16px 48px}
-header{border-bottom:3px solid var(--orange);padding-bottom:16px;margin-bottom:24px}
-header h1{margin:0 0 4px;font-size:28px;letter-spacing:-.01em}header p{margin:0;color:var(--muted)}
-.links{display:flex;flex-wrap:wrap;gap:8px 20px;margin-top:10px;font-size:15px}
-section{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px 20px 8px;margin-bottom:16px}
-h2{margin:0 0 4px;font-size:18px}h2 small{color:var(--muted);font-weight:400;font-size:13px;margin-left:8px}
-h3{margin:16px 0 4px;font-size:15px}
-ol,ul{padding-left:22px;margin:6px 0 14px}li{margin:4px 0}
-code{background:var(--paper);border:1px solid var(--line);border-radius:4px;padding:0 5px;font-size:14px}
+.wrap{max-width:720px;margin:0 auto;padding:28px 16px 48px}
+header{border-bottom:3px solid var(--orange);padding-bottom:14px;margin-bottom:22px}
+header h1{margin:0 0 4px;font-size:26px}header p{margin:0;color:var(--muted)}
+.links{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:10px;font-size:15px}
+section{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px 18px 6px;margin-bottom:14px}
+h2{margin:0 0 6px;font-size:19px}
+ol{padding-left:22px;margin:6px 0 12px}li{margin:6px 0}
 .who{display:inline-block;background:var(--navy);color:#fff;border-radius:999px;padding:1px 10px;font-size:12px;font-weight:600;vertical-align:middle;margin-left:6px}
-.note{border-left:3px solid var(--orange);padding:6px 12px;margin:10px 0 14px;color:var(--muted);font-size:15px}
-.check li{list-style:none;position:relative;padding-left:4px}.check li::before{content:"☐";position:absolute;left:-20px;color:var(--steel)}
-footer{margin-top:28px;padding-top:14px;border-top:1px solid var(--line);font-size:13px;color:var(--muted)}
+.note{border-left:3px solid var(--orange);padding:6px 12px;margin:8px 0 12px;color:var(--muted);font-size:15px}
+b.btn{background:var(--paper);border:1px solid var(--line);border-radius:6px;padding:0 6px;font-weight:600}
+footer{margin-top:24px;padding-top:12px;border-top:1px solid var(--line);font-size:13px;color:var(--muted)}
 </style>
 <div class="wrap">
 <header>
-  <h1>Zakki and Yasmeen · Wedding Planner Guide</h1>
-  <p>Setup and test, one page. Event Engine by Dr. Data Decision Intelligence.</p>
+  <h1>Zakki and Yasmeen · Wedding Planner</h1>
+  <p>How we send invitations and see who is coming. Five short parts.</p>
   <div class="links">
-    <a href="https://zakkiyasmeenweddingplanner2026.netlify.app">Planner (sign in)</a>
-    <a href="https://zakkiwedsyasmeen.netlify.app">Wedding site</a>
-    <span style="color:var(--muted)">Domain coming: zakkiwedsyasmeen.com</span>
+    <a href="https://zakkiyasmeenweddingplanner2026.netlify.app">Open the planner</a>
+    <a href="https://zakkiwedsyasmeen.com">See the wedding site</a>
   </div>
 </header>
 
 <section>
   <h2>1. Sign in <span class="who">Everyone</span></h2>
   <ol>
-    <li>Open the planner and sign in with your own email and the password from Zubia's email of Oct 25, subject "ZakkiYasmeen Wedding Planner website is live".</li>
-    <li>Kamran and Taqi: use Zubia's or Asiya's login for now.</li>
-    <li>Forgot it: tell Zubia. She sends a reset from the admin side. There is no sign-up page on purpose.</li>
-  </ol>
-  <p class="note">What you see: <b>My week</b> is your own tasks. <b>All tasks</b> is everyone's. <b>Budget</b> per event with quotes, spend and savings. <b>Events</b> dates and venues. <b>Guests</b> families, invitations, RSVPs. <b>Website</b> every word on the site.</p>
-</section>
-
-<section>
-  <h2>2. Email sender, once <span class="who">Zubia</span><span class="who">Asiya</span></h2>
-  <p>Invitations and reminders go out from Zubia's Gmail for groom-side families and Asiya's for bride-side. Each of you does this once, on your phone, signed in to your own Gmail.</p>
-  <ol>
-    <li>Open <a href="https://myaccount.google.com/apppasswords">myaccount.google.com/apppasswords</a>. If it asks for 2-Step Verification, turn it on at <a href="https://myaccount.google.com/signinoptions/two-step-verification">this page</a>, then come back.</li>
-    <li>App name <code>Event Engine</code>. Tap <b>Create</b>. Copy the 16 characters shown once.</li>
-    <li>Asiya: send the 16 characters to Zubia privately, one to one, not in a group.</li>
-    <li>Zubia adds them in Netlify (engine site, Environment variables, scope Functions, marked secret): <code>GMAIL_GROOM_FROM</code>, <code>GMAIL_GROOM_APP_PASSWORD</code>, <code>GMAIL_BRIDE_FROM</code>, <code>GMAIL_BRIDE_APP_PASSWORD</code>. Then Deploys, Trigger deploy.</li>
-  </ol>
-  <p class="note">Until this is done, "Send invite" shows <code>sender_not_configured</code>. Nothing is lost; <b>Retry</b> sends them later. Use <b>Copy link</b> in the meantime.</p>
-</section>
-
-<section>
-  <h2>3. Fill the website <span class="who">Yasmeen</span></h2>
-  <ol>
-    <li>Sign in, click <b>Website</b>. The top card lists what is still empty. Start there.</li>
-    <li>Per event: start and end time, venue, address, city, map link, dress, the three timeline rows, a note for guests, parking, directions.</li>
-    <li>For the wedding: reply-by date, welcome note, RSVP phone numbers (one per line, "Name · phone"), hotel block, second hotel, shuttle, gifts line, sadqa causes.</li>
-    <li>Emails card: the invitation and reminder wording. <code>{family} {events} {link} {reply_by} {seats}</code> fill in per family.</li>
-    <li>Click away from a field to save. Green "saved" appears. Click <b>Open the site</b> to check.</li>
+    <li>Open the planner on your phone. Use your own email and the password Zubia sent on Oct 25.</li>
+    <li>Kamran and Taqi: use Zubia's or Asiya's login.</li>
+    <li>Forgot it? Tell Zubia.</li>
   </ol>
 </section>
 
 <section>
-  <h2>4. Test run, 15 minutes <span class="who">Everyone</span></h2>
+  <h2>2. Add a family <span class="who">Zubia</span><span class="who">Asiya</span></h2>
   <ol>
-    <li>Sign in, click <b>Guests</b>.</li>
-    <li>Under <b>Add a family</b>: your own name, your own email, 2 seats, your side. Tick <b>two</b> events only. Click <b>Add</b>.</li>
-    <li>Your row appears at the bottom with a code like <code>MIRZA-7K2Q</code>.</li>
-    <li>Click <b>Send invite</b>. Within a minute an email arrives from Zubia's or Asiya's Gmail with your events and your personal link. If the sender is not set up yet, click <b>Copy link</b> and text it to yourself.</li>
-    <li>Open the link on your phone and check:
-      <ul class="check">
-        <li>Menu shows only your two events.</li>
-        <li>Each event page shows the right date and 6:00 pm.</li>
-        <li>"Kindly reply by March 15, 2027."</li>
-        <li>RSVP form shows your family name and "2 invited".</li>
-      </ul>
-    </li>
-    <li>Reply: Attending for one event, Unable for the other. Add names and a short dua. Tap <b>Send reply and dua</b>. Expect "JazakAllah khair. Your reply is in."</li>
-    <li>Open the same link again. Your answers are still there and the button says "Update reply". Change something and send again.</li>
-    <li>Back in the planner, refresh <b>Guests</b>. Your row shows "opened", "invited" with today's date, a green ✓ with the count on one event, a red ✗ on the other, your names, your dua. The Per event table counts you.</li>
-    <li>Try to break it:
-      <ul class="check">
-        <li>Open <code>zakkiwedsyasmeen.netlify.app/nikkah.html?i=YOURCODE</code> when you were not invited to Nikkah. It should send you home.</li>
-        <li>Open <code>zakkiwedsyasmeen.netlify.app</code> with no code. All four events show, no RSVP form.</li>
-        <li>In Guests, click <b>Remind now</b> on your row. A reminder email arrives.</li>
-      </ul>
-    </li>
-    <li>Click <b>Remove</b> on your test row when done.</li>
+    <li>Tap <b class="btn">Guests</b>.</li>
+    <li>Under <b>Add a family</b>: family name, their phone, how many seats, groom or bride side.</li>
+    <li>Tick the events they are invited to. Tap <b class="btn">Add</b>.</li>
   </ol>
-  <p class="note">Report to Zubia, one line each: what was confusing, what was slow, what was wrong, what you expected and did not see.</p>
+  <p class="note">Many families at once: use <b>Paste a list</b>, one family per line: <i>name, email, phone, seats, side, events</i>. Events are YM (Yasmeen's Mehndi), ZM (Zakki's Mehndi), N (Nikkah), V (Valima). Example: <i>The Ahmed family, , 414 555 0100, 4, groom, N V</i></p>
 </section>
 
 <section>
-  <h2>5. The real list, after the test passes <span class="who">Zubia</span><span class="who">Asiya</span></h2>
+  <h2>3. Send the invitation <span class="who">Zubia</span><span class="who">Asiya</span></h2>
   <ol>
-    <li>Guests, <b>Paste a list</b>. One family per line: <code>name, email, phone, seats, side, events</code>. Events: <code>YM ZM N V</code>. Example: <code>The Ahmed family, ahmed@x.com, 414 555 0100, 4, groom, N V</code></li>
-    <li>Click <b>Import</b>. Bad lines are named; fix and import again.</li>
-    <li>Review the rows, then <b>Send all unsent invitations</b>.</li>
-    <li>Reminders go out on their own at 42, 21 and 7 days before March 15 to anyone who has not replied. Guests shows who is still waiting.</li>
+    <li>Find the family in the list. Tap <b class="btn">Text</b> (or <b class="btn">WhatsApp</b>).</li>
+    <li>Your Messages app opens. The invitation and their personal link are already written.</li>
+    <li>Tap Send. Done. The planner marks them "invited" with today's date.</li>
+  </ol>
+  <p class="note">Zubia sends groom side from her phone. Asiya sends bride side from hers. Every family gets one link that shows only the events they are invited to.</p>
+</section>
+
+<section>
+  <h2>4. See who is coming <span class="who">Everyone</span></h2>
+  <ol>
+    <li>Guests, top of the page: how many families, seats, still waiting.</li>
+    <li>Per event: accepted, declined, guests coming.</li>
+    <li>Each family row: green ✓ with the number coming, red ✗ for no, grey if no answer yet. Their names and their dua show under the row.</li>
+    <li>Tap <b class="btn">Still waiting</b> to see who has not replied, then <b class="btn">Text</b> them again.</li>
+  </ol>
+</section>
+
+<section>
+  <h2>5. The words on the website <span class="who">Yasmeen</span></h2>
+  <ol>
+    <li>Tap <b class="btn">Website</b>. The top card lists what is still empty.</li>
+    <li>Type in the box. Tap anywhere else to save. A green "saved" appears.</li>
+    <li>Tap <b>Open the site</b> to see it. Changes show right away.</li>
+  </ol>
+  <p class="note">Also here: the wording of the text invitation. Change it once, every invitation uses it.</p>
+</section>
+
+<section>
+  <h2>Try it first, 10 minutes <span class="who">Everyone</span></h2>
+  <ol>
+    <li>Add yourself as a family with your own phone, 2 seats, two events.</li>
+    <li>Tap Text, send it to yourself, open the link.</li>
+    <li>Reply: yes to one, no to the other, add a dua. Send.</li>
+    <li>Back in Guests, refresh. See your green ✓ and red ✗ and your dua.</li>
+    <li>Tap <b>Remove</b> on your test row. Text Zubia anything that confused you.</li>
   </ol>
 </section>
 
