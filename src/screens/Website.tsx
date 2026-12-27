@@ -20,7 +20,7 @@ const EVENT_FIELDS: EvField[] = [
 type CField = { key: string; label: string; where: string; hint?: string; rows?: number }
 const PARENT_CONTENT: CField[] = [
   { key: 'home_welcome', label: 'From our families', where: 'Home', hint: 'A few warm lines about the week.', rows: 4 },
-  { key: 'rsvp_contacts', label: 'RSVP contacts', where: 'Every page', hint: 'One per line: Name · phone', rows: 3 },
+  { key: 'rsvp_contacts', label: 'Looking forward to receiving you', where: 'Every page', hint: 'Names only, one per line', rows: 3 },
   { key: 'hotel_block', label: 'Hotel block', where: 'Travel', hint: 'Hotel, address, rate, book-by date, link or phone.', rows: 3 },
   { key: 'hotel_second', label: 'Second hotel', where: 'Travel', rows: 2 },
   { key: 'shuttle', label: 'Shuttle', where: 'Travel', hint: 'Leave blank if none.', rows: 2 },
@@ -35,7 +35,7 @@ const MAIL_CONTENT: CField[] = [
   { key: 'reminder_body', label: 'Reminder email: body', where: 'Email', hint: 'Same placeholders.', rows: 7 },
 ]
 const EVENT_CONTENT = (slug: string): CField[] => [
-  { key: `times_${slug}`, label: 'Timeline', where: 'Event page, three rows', hint: 'One per line: Label | time. First row is Arrival.', rows: 3 },
+  { key: `times_${slug}`, label: 'Timeline', where: 'Event page', hint: 'One per line: Arrival | 6:00 pm', rows: 4 },
   { key: `note_${slug}`, label: 'A note for our guests', where: 'Event page', rows: 3 },
   { key: `parking_${slug}`, label: 'Parking', where: 'Event page', rows: 2 },
   { key: `directions_${slug}`, label: 'Directions', where: 'Travel', rows: 3 },
@@ -47,6 +47,8 @@ export default function Website({ s }: { s: Store }) {
   const [content, setContent] = useState<Record<string, string>>({})
   const [saved, setSaved] = useState<string | null>(null)
   const [err, setErr] = useState<string | null>(null)
+  const [openEv, setOpenEv] = useState<string | null>(null)
+  const [adv, setAdv] = useState(false)
   const reload = useCallback(async () => {
     try { const rows = await loadSiteContent(); const m: Record<string, string> = {}; rows.forEach((r: SiteContent) => { m[r.key] = r.body }); setContent(m) } catch (e) { setErr((e as Error).message) }
   }, [])
@@ -70,7 +72,7 @@ export default function Website({ s }: { s: Store }) {
   return (
     <>
       <div className="mb-4 flex flex-wrap justify-between items-end gap-2">
-        <div><h2 className="text-xl font-semibold">Website</h2><p className="text-muted text-xs">Every word on the site is a field here. Change it, click away, it is live on the next page load.</p></div>
+        <div><h2 className="text-xl font-semibold">Website</h2><p className="text-muted text-sm">Type in a box, tap anywhere else, it is saved and live.</p></div>
         <a className="text-xs underline text-navy" href={SITE} target="_blank" rel="noopener">Open the site</a>
       </div>
       {err && <div className="bg-bad/10 text-bad rounded-md p-3 mb-4 text-xs">{err}</div>}
@@ -87,14 +89,20 @@ export default function Website({ s }: { s: Store }) {
           {PARENT_CONTENT.map(f => <ContentField key={f.key} f={f} value={content[f.key] ?? ''} onSave={saveC} saved={saved} />)}
         </div>
       </Card>
-      <Card title="Emails">
-        <p className="text-muted text-xs mb-2">Sent from your Gmail for groom-side families and Asiya's for bride-side. Placeholders fill per family.</p>
-        <div className="grid md:grid-cols-2 gap-3 text-xs">
+      {!adv ? <button onClick={() => setAdv(true)} className="w-full text-left bg-white border border-line rounded-xl p-4 mb-4 flex justify-between items-center"><span><b className="text-[13.5px]">Invitation wording</b> <span className="text-muted text-sm">· the text message and the emails</span></span><span className="text-muted text-sm">Edit</span></button>
+      : <Card title="Invitation wording" right={<button className="text-sm text-muted underline" onClick={() => setAdv(false)}>Done</button>}>
+        <p className="text-muted text-sm mb-2">The words in brackets fill in per family: {'{family} {events} {link} {reply_by} {seats}'}.</p>
+        <div className="grid md:grid-cols-2 gap-3 text-sm">
           {MAIL_CONTENT.map(f => <ContentField key={f.key} f={f} value={content[f.key] ?? ''} onSave={saveC} saved={saved} />)}
         </div>
-      </Card>
-      {kids.map(k => (
-        <Card key={k.id} title={`${k.name} · ${k.date ?? ''}`}>
+      </Card>}
+      {kids.map(k => openEv !== k.id ? (
+        <button key={k.id} onClick={() => setOpenEv(k.id)} className="w-full text-left bg-white border border-line rounded-xl p-4 mb-4 flex justify-between items-center">
+          <span><b className="text-[13.5px]">{k.name}</b> <span className="text-muted text-sm">· {k.date ?? ''}{k.venue_name ? ` · ${k.venue_name}` : ''}{k.start_time ? ` · ${k.start_time}` : ''}</span></span>
+          <span className="text-muted text-sm">Edit</span>
+        </button>
+      ) : (
+        <Card key={k.id} title={`${k.name} · ${k.date ?? ''}`} right={<button className="text-sm text-muted underline" onClick={() => setOpenEv(null)}>Done</button>}>
           <div className="grid md:grid-cols-3 gap-3 text-xs">
             {EVENT_FIELDS.map(f => (
               <label key={f.col}>{f.label} <SavedTag on={saved === k.id + f.col} /><input className={inp} defaultValue={(k[f.col] as string | null) ?? ''} placeholder={f.hint} onBlur={e => saveE(k, f.col, e.target.value)} /></label>

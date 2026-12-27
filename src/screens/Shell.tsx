@@ -12,11 +12,13 @@ export type Store = { me: Member; members: Member[]; events: Event[]; tasks: Tas
 type Page = 'week' | 'tasks' | 'budget' | 'events' | 'guests' | 'website'
 
 const NAV: { id: Page; label: string }[] = [
-  { id: 'week', label: 'My week' }, { id: 'tasks', label: 'All tasks' }, { id: 'budget', label: 'Budget' }, { id: 'events', label: 'Events' }, { id: 'guests', label: 'Guests' }, { id: 'website', label: 'Website' },
+  { id: 'guests', label: 'Guests' }, { id: 'week', label: 'My tasks' }, { id: 'tasks', label: 'All tasks' }, { id: 'budget', label: 'Budget' }, { id: 'events', label: 'Events' }, { id: 'website', label: 'Website' },
 ]
 
 export default function Shell({ member, onSignOut }: { member: Member; onSignOut: () => void }) {
-  const [page, setPage] = useState<Page>('week')
+  // First screen by role: parents land on Guests, the bride on Website, the groom on his tasks.
+  const home: Page = /bride$/i.test(member.role ?? '') ? 'website' : /groom$/i.test(member.role ?? '') ? 'week' : 'guests'
+  const [page, setPage] = useState<Page>(home)
   const [store, setStore] = useState<Omit<Store, 'me' | 'refresh'> | null>(null)
   const [err, setErr] = useState<string | null>(null)
 
