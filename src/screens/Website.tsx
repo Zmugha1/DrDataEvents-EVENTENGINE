@@ -28,6 +28,7 @@ const PARENT_CONTENT: CField[] = [
   { key: 'sadqa_causes', label: 'Sadqa causes', where: 'Duas and Sadqa', hint: 'One per line: Cause · link', rows: 3 },
 ]
 const MAIL_CONTENT: CField[] = [
+  { key: 'sms_body', label: 'Text message invitation', where: 'Text and WhatsApp', hint: 'Short. Placeholders: {family} {events} {link} {reply_by} {seats}. Leave blank for the default.', rows: 5 },
   { key: 'invite_subject', label: 'Invitation email: subject', where: 'Email', rows: 1 },
   { key: 'invite_body', label: 'Invitation email: body', where: 'Email', hint: 'Placeholders: {family} {events} {link} {reply_by} {seats}', rows: 10 },
   { key: 'reminder_subject', label: 'Reminder email: subject', where: 'Email', rows: 1 },

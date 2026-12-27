@@ -48,11 +48,7 @@ export const loadGuestRegs = () => all<Registration>('registrations', 'id', q =>
 export const loadRsvp = () => all<RsvpRow>('v_rsvp', 'date')
 
 export async function addParty(input: { parent_id: string; name: string; email: string | null; phone: string | null; seats: number; side: Party['side']; event_ids: string[] }) {
-  let lead_id: string | null = null
-  if (input.email) {
-    const { data, error } = await supabase.from('leads').upsert({ email: input.email.toLowerCase(), name: input.name, phone: input.phone, source: 'guest' }, { onConflict: 'email' }).select('id').single()
-    if (error) throw error; lead_id = data.id
-  }
+  const lead_id = await upsertLead(input.name, input.email, input.phone)
   let party: Party | null = null
   for (let i = 0; i < 5 && !party; i++) {
     const { data, error } = await supabase.from('parties').insert({ event_id: input.parent_id, name: input.name, primary_lead_id: lead_id, side: input.side, seats: input.seats, invite_code: makeCode(input.name) }).select().single()
@@ -102,4 +98,27 @@ export async function sendAction(body: { action: 'invite' | 'reminder' | 'proces
   const j = await r.json() as { ok: boolean; error?: string; sent?: number; failed?: number; errors?: string[] }
   if (!j.ok) throw new Error(j.error ?? 'send failed')
   return j
+}
+
+export type LeadLite = { id: string; name: string; email: string | null; phone: string | null }
+export const loadLeads = () => all<LeadLite>('leads', 'name')
+// A contact row when there is an email or a phone. Email is the match key; phone-only guests get their own row.
+export async function upsertLead(name: string, email: string | null, phone: string | null): Promise<string | null> {
+  if (!email && !phone) return null
+  if (email) {
+    const { data, error } = await supabase.from('leads').upsert({ email: email.toLowerCase(), name, phone, source: 'guest' }, { onConflict: 'email' }).select('id').single()
+    if (error) throw error; return data.id
+  }
+  const { data, error } = await supabase.from('leads').insert({ name, phone, source: 'guest' }).select('id').single()
+  if (error) throw error; return data.id
+}
+export async function setPartyContact(party: Party, email: string | null, phone: string | null) {
+  if (party.primary_lead_id) {
+    const patch: Record<string, string | null> = { phone }
+    if (email) patch.email = email.toLowerCase()
+    const { error } = await supabase.from('leads').update(patch).eq('id', party.primary_lead_id); if (error) throw error
+    return
+  }
+  const id = await upsertLead(party.name, email, phone)
+  if (id) await updateParty(party.id, { primary_lead_id: id })
 }

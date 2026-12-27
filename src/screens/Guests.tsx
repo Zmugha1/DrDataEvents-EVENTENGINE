@@ -3,8 +3,9 @@ import type { Store } from './Shell'
 import { Card, Kpi, Tag } from './Shell'
 import type { Party, Registration, RsvpRow } from '../lib/types'
 import { fmtDate } from '../lib/types'
-import { loadParties, loadGuestRegs, loadRsvp, addParty, setInvited, updateParty, deleteParty, loadQueue, sendAction, type QueueRow } from '../lib/data'
-import { parseCsv, inviteLink } from '../lib/guests'
+import { loadParties, loadGuestRegs, loadRsvp, addParty, setInvited, updateParty, deleteParty, loadQueue, sendAction, loadLeads, setPartyContact, loadSiteContent, type QueueRow, type LeadLite } from '../lib/data'
+import { parseCsv, inviteLink, DEFAULT_SMS, smsHref, waHref } from '../lib/guests'
+import { renderTemplate, eventLines, fmtLongDate } from '../lib/mail'
 
 const SITE = import.meta.env.VITE_SITE_URL ?? 'https://zakkiwedsyasmeen.netlify.app'
 const inp = 'border border-line rounded-md px-2 py-1.5 w-full'
@@ -21,11 +22,13 @@ export default function Guests({ s }: { s: Store }) {
   const [csv, setCsv] = useState(''); const [csvMsg, setCsvMsg] = useState<string | null>(null)
   const [copied, setCopied] = useState<string | null>(null)
   const [queue, setQueue] = useState<QueueRow[]>([])
+  const [leads, setLeads] = useState<LeadLite[]>([])
+  const [smsTpl, setSmsTpl] = useState<string>(DEFAULT_SMS)
   const [sending, setSending] = useState<string | null>(null)
   const [sendMsg, setSendMsg] = useState<string | null>(null)
 
   const reload = useCallback(async () => {
-    try { const [p, r, v, q] = await Promise.all([loadParties(), loadGuestRegs(), loadRsvp(), loadQueue()]); setParties(p); setRegs(r); setRsvp(v); setQueue(q); setErr(null) }
+    try { const [p, r, v, q, l, c] = await Promise.all([loadParties(), loadGuestRegs(), loadRsvp(), loadQueue(), loadLeads(), loadSiteContent()]); setParties(p); setRegs(r); setRsvp(v); setQueue(q); setLeads(l); const t = c.find(x => x.key === 'sms_body')?.body; if (t) setSmsTpl(t); setErr(null) }
     catch (e) { setErr((e as Error).message) }
   }, [])
   useEffect(() => { reload() }, [reload])
@@ -74,6 +77,18 @@ export default function Guests({ s }: { s: Store }) {
     const todo = parties.filter(p => !p.invited_at && !queue.some(q => q.party_id === p.id && q.status === 'queued'))
     if (!todo.length || !confirm(`Send ${todo.length} invitation${todo.length === 1 ? '' : 's'} now?`)) return
     for (const p of todo) await send('invite', p)
+  }
+  const leadOf = (p: Party) => leads.find(l => l.id === p.primary_lead_id)
+  const smsText = (p: Party) => renderTemplate(smsTpl, {
+    family: p.name, seats: String(p.seats), link: inviteLink(SITE, p.invite_code), reply_by: fmtLongDate(parent.reply_by),
+    events: eventLines(kids.filter(k => regOf(p, k.id)).map(k => ({ name: k.name, date: k.date, venue_name: k.venue_name, start_time: k.start_time }))),
+  })
+  const markInvited = async (p: Party) => { if (!p.invited_at) { await updateParty(p.id, { invited_at: new Date().toISOString() }); await reload() } }
+  const editContact = async (p: Party) => {
+    const l = leadOf(p)
+    const phone = prompt('Phone (for Text and WhatsApp)', l?.phone ?? ''); if (phone === null) return
+    const email = prompt('Email (for the email invite, optional)', l?.email ?? ''); if (email === null) return
+    try { await setPartyContact(p, email.trim() || null, phone.trim() || null); await reload() } catch (e) { setErr((e as Error).message) }
   }
   const lastQ = (p: Party) => queue.filter(q => q.party_id === p.id).sort((a, b) => b.created_at.localeCompare(a.created_at))[0]
   const totals = { families: parties.length, seats: parties.reduce((a, p) => a + p.seats, 0), waiting: parties.filter(waiting).length, opened: parties.filter(p => p.opened_at).length }
@@ -130,10 +145,15 @@ export default function Guests({ s }: { s: Store }) {
                 {p.invited_at ? <Tag tone="ok">invited {fmtDate(p.invited_at.slice(0, 10))}</Tag> : <Tag tone="warn">not sent</Tag>}
                 {p.reminder_count > 0 && <Tag>{p.reminder_count} reminder{p.reminder_count === 1 ? '' : 's'}</Tag>}
                 {(() => { const q = lastQ(p); return q && q.status !== 'sent' ? <Tag tone={q.status === 'error' ? 'bad' : ''}>{q.kind} {q.status}{q.error ? `: ${q.error}` : ''}</Tag> : null })()}
-                {p.primary_lead_id ? <>
-                  <button className="underline" disabled={!!sending} onClick={() => send('invite', p)}>{p.invited_at ? 'Resend invite' : 'Send invite'}</button>
+                {(() => { const ph = leadOf(p)?.phone; return ph ? <>
+                  <a className="underline" href={smsHref(ph, smsText(p))} onClick={() => markInvited(p)}>Text</a>
+                  <a className="underline" href={waHref(ph, smsText(p))} target="_blank" rel="noopener" onClick={() => markInvited(p)}>WhatsApp</a>
+                </> : <button className="underline" onClick={() => editContact(p)}>Add phone</button> })()}
+                {leadOf(p)?.email ? <>
+                  <button className="underline" disabled={!!sending} onClick={() => send('invite', p)}>{p.invited_at ? 'Resend email' : 'Email invite'}</button>
                   {p.invited_at && waiting(p) && <button className="underline" disabled={!!sending} onClick={() => send('reminder', p)}>Remind now</button>}
-                </> : <span className="text-muted">no email on file</span>}
+                </> : <button className="underline text-muted" onClick={() => editContact(p)}>Add email</button>}
+                <button className="underline text-muted" onClick={() => editContact(p)}>Contact</button>
               </div>
               {p.dua && <div className="italic text-ink mt-1">“{p.dua}”</div>}
             </div>

@@ -35,3 +35,9 @@ export function parseCsv(text: string, knownSlugs: string[]): { rows: CsvRow[]; 
 }
 
 export const inviteLink = (base: string, code: string) => `${base.replace(/\/$/, '')}/?i=${encodeURIComponent(code)}`
+
+// Text and WhatsApp links open the phone's own app with the message prefilled. Zubia or Asiya taps Send.
+export const DEFAULT_SMS = 'Assalamu alaikum {family}. With gratitude to Allah, we invite you to the wedding of Zakki and Yasmeen.\n{events}\nYour page and RSVP ({seats} seats): {link}\nPlease reply by {reply_by}. Zubia and Kamran, Asiya and Taqi'
+export function digits(phone: string | null | undefined): string { const d = (phone ?? '').replace(/\D/g, ''); return d.length === 10 ? '1' + d : d }
+export const smsHref = (phone: string, text: string) => `sms:+${digits(phone)}${/iPhone|iPad|Mac/.test(navigator.userAgent) ? '&' : '?'}body=${encodeURIComponent(text)}`
+export const waHref = (phone: string, text: string) => `https://wa.me/${digits(phone)}?text=${encodeURIComponent(text)}`

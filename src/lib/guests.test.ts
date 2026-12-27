@@ -25,3 +25,12 @@ describe('parseCsv', () => {
 describe('inviteLink', () => {
   it('builds the link', () => { expect(inviteLink('https://x.com/', 'AHMED-7K2Q')).toBe('https://x.com/?i=AHMED-7K2Q') })
 })
+
+describe('phone links', () => {
+  it('normalizes US numbers and builds links', async () => {
+    const { digits, waHref } = await import('./guests')
+    expect(digits('(414) 555-0100')).toBe('14145550100')
+    expect(digits('+1 414 555 0100')).toBe('14145550100')
+    expect(waHref('414-555-0100', 'hi there')).toBe('https://wa.me/14145550100?text=hi%20there')
+  })
+})
