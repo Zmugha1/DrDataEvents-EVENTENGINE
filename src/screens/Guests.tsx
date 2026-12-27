@@ -49,9 +49,10 @@ export default function Guests({ s }: { s: Store }) {
 
   const run = async (label: string, fn: () => Promise<void>) => { setBusy(label); setNote(null); try { await fn(); await reload() } catch (e) { setErr((e as Error).message) } setBusy(null) }
   const add = () => run('add', async () => {
-    if (!f.name.trim()) return
+    if (!f.name.trim()) { setErr('Type the family name.'); return }
+    if (!f.ids.length) { setErr('Tick at least one event they are invited to.'); return }
     await addParty({ parent_id: parent.id, name: f.name.trim(), email: f.email.trim() || null, phone: f.phone.trim() || null, seats: Math.max(1, +f.seats || 1), side: f.side, event_ids: f.ids })
-    setF({ ...f, name: '', phone: '', email: '' }); setPanel('none')
+    setF({ ...f, name: '', phone: '', email: '', ids: kids.map(k => k.id) }); setPanel('none'); setErr(null)
   })
   const importCsv = () => run('import', async () => {
     const { rows, errors } = parseCsv(csv, kids.map(k => k.slug))
@@ -108,7 +109,7 @@ export default function Guests({ s }: { s: Store }) {
           <label>People they can bring<input type="number" min={1} className={inp} value={f.seats} onChange={e => setF({ ...f, seats: e.target.value })} /></label>
           <label>Side<select className={inp} value={f.side ?? ''} onChange={e => setF({ ...f, side: e.target.value as Party['side'] })}><option value="groom">Groom</option><option value="bride">Bride</option><option value="both">Both</option></select></label>
           <label>Email <span className="text-muted">(optional)</span><input className={inp} value={f.email} onChange={e => setF({ ...f, email: e.target.value })} /></label>
-          <div className="col-span-2"><div className="text-muted mb-1">Invited to</div><div className="flex flex-wrap gap-1">{kids.map(k => <Pill key={k.id} on={f.ids.includes(k.id)} onClick={() => setF({ ...f, ids: f.ids.includes(k.id) ? f.ids.filter(x => x !== k.id) : [...f.ids, k.id] })}>{k.short_name ?? k.name}</Pill>)}</div></div>
+          <div className="col-span-2 md:col-span-4"><div className="text-muted mb-1">Invited to <span className="text-xs">(tap to turn an event on or off)</span></div><div className="flex flex-wrap gap-1">{kids.map(k => <Pill key={k.id} on={f.ids.includes(k.id)} onClick={() => setF({ ...f, ids: f.ids.includes(k.id) ? f.ids.filter(x => x !== k.id) : [...f.ids, k.id] })}>{f.ids.includes(k.id) ? '✓ ' : ''}{k.name}</Pill>)}</div>{!f.ids.length && <div className="text-bad text-xs mt-1">No events ticked. The family would get an empty invitation.</div>}</div>
         </div>
         <div className="flex gap-2 mt-3"><button onClick={add} disabled={!!busy} className={`${btn} bg-navy text-white`}>Add</button><button onClick={() => setPanel('none')} className={`${btn} border border-line bg-white`}>Cancel</button></div>
       </Card>}

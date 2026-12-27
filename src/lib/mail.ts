@@ -8,6 +8,7 @@ export function renderTemplate(t: string, v: TemplateVars): string {
 export const fmtLongDate = (d: string | null | undefined) => d ? new Date(d + 'T00:00:00').toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' }) : 'the date on your invitation'
 
 export function eventLines(events: { name: string; date: string | null; venue_name?: string | null; start_time?: string | null }[]): string {
+  if (!events.length) return '(no events selected yet)'
   return events.map(e => `• ${e.name} · ${fmtLongDate(e.date)}${e.start_time ? ' · ' + e.start_time : ''}${e.venue_name ? ' · ' + e.venue_name : ''}`).join('\n')
 }
 
