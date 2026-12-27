@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
-import type { Member, Event, Task, EventBudget } from '../lib/types'
-import { loadEvents, loadMembers, loadTasks, loadBudget } from '../lib/data'
+import type { Member, Event, Task, EventBudget, Party, Registration } from '../lib/types'
+import { loadEvents, loadMembers, loadTasks, loadBudget, loadParties, loadGuestRegs } from '../lib/data'
 import Week from './Week'
 import Tasks from './Tasks'
 import Budget from './Budget'
@@ -8,7 +8,7 @@ import Events from './Events'
 import Guests from './Guests'
 import Website from './Website'
 
-export type Store = { me: Member; members: Member[]; events: Event[]; tasks: Task[]; budget: EventBudget[]; refresh: () => Promise<void> }
+export type Store = { me: Member; members: Member[]; events: Event[]; tasks: Task[]; budget: EventBudget[]; parties: Party[]; guestRegs: Registration[]; refresh: () => Promise<void> }
 type Page = 'week' | 'tasks' | 'budget' | 'events' | 'guests' | 'website'
 
 const NAV: { id: Page; label: string }[] = [
@@ -24,8 +24,8 @@ export default function Shell({ member, onSignOut }: { member: Member; onSignOut
 
   const refresh = useCallback(async () => {
     try {
-      const [members, events, tasks, budget] = await Promise.all([loadMembers(), loadEvents(), loadTasks(), loadBudget()])
-      setStore({ members, events, tasks, budget }); setErr(null)
+      const [members, events, tasks, budget, parties, guestRegs] = await Promise.all([loadMembers(), loadEvents(), loadTasks(), loadBudget(), loadParties(), loadGuestRegs()])
+      setStore({ members, events, tasks, budget, parties, guestRegs }); setErr(null)
     } catch (e) { setErr((e as Error).message) }
   }, [])
   useEffect(() => { refresh() }, [refresh])
@@ -33,6 +33,17 @@ export default function Shell({ member, onSignOut }: { member: Member; onSignOut
   const s: Store | null = store ? { ...store, me: member, refresh } : null
   const mine = store?.tasks.filter(t => t.owner_id === member.id && !t.done).length ?? 0
   const open = store?.tasks.filter(t => !t.done).length ?? 0
+  // Reply banner, every screen: who has answered, who is still out.
+  const banner = (() => {
+    if (!store) return null
+    const ps = store.parties, rs = store.guestRegs
+    const regsOf = (id: string) => rs.filter(r => r.party_id === id)
+    const invited = ps.filter(p => regsOf(p.id).length)
+    const replied = invited.filter(p => regsOf(p.id).every(r => r.status !== 'invited'))
+    const coming = Math.max(0, ...store.events.filter(e => e.parent_event_id).map(e => rs.filter(r => r.event_id === e.id && r.status === 'accepted').reduce((a, r) => a + (r.attending_count ?? 0), 0)))
+    const unsent = ps.filter(p => !p.invited_at).length
+    return { total: invited.length, replied: replied.length, waiting: invited.length - replied.length, coming, unsent }
+  })()
 
   return (
     <div className="min-h-screen md:grid md:grid-cols-[230px_minmax(0,1fr)]">
@@ -50,6 +61,15 @@ export default function Shell({ member, onSignOut }: { member: Member; onSignOut
         </nav>
       </aside>
       <main className="p-5 md:p-7 pb-16">
+        {banner && banner.total > 0 && (
+          <button onClick={() => setPage('guests')} className="w-full text-left bg-white border border-line rounded-xl px-4 py-3 mb-4 flex flex-wrap gap-x-5 gap-y-1 items-baseline">
+            <span className="text-sm font-semibold">Replies</span>
+            <span className="text-sm"><b className="text-ok text-lg">{banner.replied}</b> <span className="text-muted">of {banner.total} families replied</span></span>
+            <span className="text-sm"><b className="text-lg">{banner.coming}</b> <span className="text-muted">people coming at most</span></span>
+            <span className="text-sm"><b className={`text-lg ${banner.waiting ? 'text-warn' : ''}`}>{banner.waiting}</b> <span className="text-muted">still to reply</span></span>
+            {banner.unsent > 0 && <span className="text-sm"><b className="text-lg">{banner.unsent}</b> <span className="text-muted">not sent yet</span></span>}
+          </button>
+        )}
         {err && <div className="bg-bad/10 text-bad rounded-md p-3 mb-4 text-xs">{err}</div>}
         {!s ? <p className="text-muted">Loading…</p> : (
           page === 'week' ? <Week s={s} /> : page === 'tasks' ? <Tasks s={s} /> : page === 'budget' ? <Budget s={s} /> : page === 'guests' ? <Guests s={s} /> : page === 'website' ? <Website s={s} /> : <Events s={s} />
