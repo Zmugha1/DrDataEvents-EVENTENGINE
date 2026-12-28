@@ -2,7 +2,7 @@
 export type Reply = { slug: string; status: 'accepted' | 'declined'; attending_count?: number; attending_names?: string; meal_choice?: string; dietary?: string }
 export type RsvpBody = { code: string; replies: Reply[]; dua?: string }
 
-const CODE = /^[A-Z0-9]{2,20}-[A-Z0-9]{4}$/
+const CODE = /^[A-Z0-9]{2,20}-[A-Z0-9]{3,4}$/
 const SLUG = /^[a-z0-9-]{2,40}$/
 
 export function validateRsvp(input: unknown): { ok: true; body: RsvpBody } | { ok: false; error: string } {

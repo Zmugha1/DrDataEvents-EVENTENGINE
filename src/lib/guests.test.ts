@@ -4,9 +4,9 @@ import { makeCode, parseCsv, inviteLink } from './guests'
 describe('makeCode', () => {
   it('uses the family stem and four safe characters', () => {
     const c = makeCode('The Ahmed family', () => 0)
-    expect(c).toBe('AHMED-AAAA')
-    expect(makeCode("O'Brien & Co", () => 0.5)).toMatch(/^OBRIENCO-[A-Z2-9]{4}$/)
-    expect(makeCode('', () => 0)).toBe('GUEST-AAAA')
+    expect(c).toBe('AHMED-AAA')
+    expect(makeCode("Faiza and Saleem Bhai", () => 0.5)).toMatch(/^FAIZA-[A-Z2-9]{3}$/)
+    expect(makeCode('', () => 0)).toBe('GUEST-AAA')
   })
 })
 describe('parseCsv', () => {
@@ -23,7 +23,7 @@ describe('parseCsv', () => {
   })
 })
 describe('inviteLink', () => {
-  it('builds the link', () => { expect(inviteLink('https://x.com/', 'AHMED-7K2Q')).toBe('https://x.com/?i=AHMED-7K2Q') })
+  it('builds the link', () => { expect(inviteLink('https://x.com/', 'AHMED-7K2')).toBe('https://x.com/i/ahmed-7k2') })
 })
 
 describe('phone links', () => {

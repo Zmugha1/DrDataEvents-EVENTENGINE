@@ -53,7 +53,7 @@ export async function composeFor(c: SupabaseClient, partyId: string, kind: 'invi
   const { data: evs } = ids.length ? await c.from('events').select('name, date, venue_name, start_time').in('id', ids).order('date') : { data: [] }
   const { data: content } = await c.from('site_content').select('key, body').eq('event_id', p.event_id).in('key', [`${kind}_subject`, `${kind}_body`])
   const t: Record<string, string> = {}; (content ?? []).forEach(r => { t[r.key] = r.body })
-  const vars = { family: p.name, events: eventLines(evs ?? []), link: `${SITE()}/?i=${encodeURIComponent(p.invite_code)}`, reply_by: fmtLongDate(parent?.reply_by), seats: String(p.seats) }
+  const vars = { family: p.name, events: eventLines(evs ?? []), link: `${SITE()}/i/${encodeURIComponent(String(p.invite_code).toLowerCase())}`, reply_by: fmtLongDate(parent?.reply_by), seats: String(p.seats) }
   const email = (p.leads as { email: string | null } | null)?.email ?? null
   return { party: p, email, subject: renderTemplate(t[`${kind}_subject`] ?? '', vars), body: renderTemplate(t[`${kind}_body`] ?? '', vars), waiting: (regs ?? []).some(r => r.status === 'invited') }
 }

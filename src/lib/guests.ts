@@ -1,10 +1,12 @@
 // Pure helpers for the guest list. No I/O.
 const ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'   // no 0/O, 1/I/L
 
+// Short code: first word of the family name (up to 6 letters) plus 3 safe characters. FAIZA-K7M.
 export function makeCode(familyName: string, rand: () => number = Math.random): string {
-  const stem = familyName.toUpperCase().replace(/^THE\s+/, '').replace(/\s+FAMILY$/, '').replace(/[^A-Z0-9]/g, '').slice(0, 10) || 'GUEST'
+  const first = familyName.toUpperCase().replace(/^THE\s+/, '').replace(/[^A-Z0-9 ]/g, '').trim().split(/\s+/)[0] ?? ''
+  const stem = first.slice(0, 6) || 'GUEST'
   let tail = ''
-  for (let i = 0; i < 4; i++) tail += ALPHABET[Math.floor(rand() * ALPHABET.length)]
+  for (let i = 0; i < 3; i++) tail += ALPHABET[Math.floor(rand() * ALPHABET.length)]
   return `${stem}-${tail}`
 }
 
@@ -34,7 +36,7 @@ export function parseCsv(text: string, knownSlugs: string[]): { rows: CsvRow[]; 
   return { rows, errors }
 }
 
-export const inviteLink = (base: string, code: string) => `${base.replace(/\/$/, '')}/?i=${encodeURIComponent(code)}`
+export const inviteLink = (base: string, code: string) => `${base.replace(/\/$/, '')}/i/${encodeURIComponent(code.toLowerCase())}`
 
 // Text and WhatsApp links open the phone's own app with the message prefilled. Zubia or Asiya taps Send.
 export const DEFAULT_SMS = 'Assalamu alaikum {family}. With gratitude to Allah, we invite you to the wedding of Zakki and Yasmeen.\n{events}\nYour page and RSVP ({seats} seats): {link}\nPlease reply by {reply_by}. Zubia and Kamran, Asiya and Taqi'
