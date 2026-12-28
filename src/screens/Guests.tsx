@@ -25,6 +25,7 @@ export default function Guests({ s }: { s: Store }) {
   const [view, setView] = useState<'all' | 'groom' | 'bride' | 'waiting' | 'unsent'>('all')
   const [panel, setPanel] = useState<'none' | 'add' | 'paste' | 'events'>('none')
   const [open, setOpen] = useState<string | null>(null)
+  const [editing, setEditing] = useState<Party | null>(null)
   const [f, setF] = useState({ name: '', phone: '', email: '', seats: '2', side: 'groom' as Party['side'], ids: kids.map(k => k.id) })
   const [csv, setCsv] = useState(''); const [csvMsg, setCsvMsg] = useState<string | null>(null)
   const [busy, setBusy] = useState<string | null>(null)
@@ -51,9 +52,25 @@ export default function Guests({ s }: { s: Store }) {
   const add = () => run('add', async () => {
     if (!f.name.trim()) { setErr('Type the family name.'); return }
     if (!f.ids.length) { setErr('Tick at least one event they are invited to.'); return }
-    await addParty({ parent_id: parent.id, name: f.name.trim(), email: f.email.trim() || null, phone: f.phone.trim() || null, seats: Math.max(1, +f.seats || 1), side: f.side, event_ids: f.ids })
-    setF({ ...f, name: '', phone: '', email: '', ids: kids.map(k => k.id) }); setPanel('none'); setErr(null)
+    const seatsN = Math.max(1, +f.seats || 1)
+    if (editing) {
+      await updateParty(editing.id, { name: f.name.trim(), seats: seatsN, side: f.side })
+      await setPartyContact(editing, f.email.trim() || null, f.phone.trim() || null)
+      for (const k of kids) {
+        const r = regOf(editing, k.id), want = f.ids.includes(k.id)
+        if (want && !r) await setInvited(editing, k.id, true)
+        if (!want && r && r.status === 'invited') await setInvited(editing, k.id, false)
+      }
+    } else {
+      await addParty({ parent_id: parent.id, name: f.name.trim(), email: f.email.trim() || null, phone: f.phone.trim() || null, seats: seatsN, side: f.side, event_ids: f.ids })
+    }
+    setF({ ...f, name: '', phone: '', email: '', seats: '2', ids: kids.map(k => k.id) }); setEditing(null); setPanel('none'); setErr(null)
   })
+  const startEdit = (p: Party) => {
+    const l = leadOf(p)
+    setF({ name: p.name, phone: l?.phone ?? '', email: l?.email ?? '', seats: String(p.seats), side: p.side, ids: kids.filter(k => regOf(p, k.id)).map(k => k.id) })
+    setEditing(p); setPanel('add'); setOpen(null); window.scrollTo({ top: 0, behavior: 'smooth' })
+  }
   const importCsv = () => run('import', async () => {
     const { rows, errors } = parseCsv(csv, kids.map(k => k.slug))
     if (errors.length) { setCsvMsg(errors.join(' · ')); return }
@@ -64,13 +81,6 @@ export default function Guests({ s }: { s: Store }) {
   const toggle = (p: Party, eid: string) => { const r = regOf(p, eid); if (r && r.status !== 'invited') return; run('toggle', () => setInvited(p, eid, !r)) }
   const copy = (p: Party) => run('copy', async () => { await navigator.clipboard.writeText(inviteLink(SITE, p.invite_code)); setNote('Link copied. Paste it into any message.') })
   const remove = (p: Party) => { if (confirm(`Remove ${p.name} and their invitations?`)) run('remove', () => deleteParty(p.id)) }
-  const seats = (p: Party) => { const n = prompt('How many people can this family bring?', String(p.seats)); if (n && +n > 0) run('seats', () => updateParty(p.id, { seats: +n })) }
-  const contact = (p: Party) => {
-    const l = leadOf(p)
-    const phone = prompt('Phone number (for Text and WhatsApp)', l?.phone ?? ''); if (phone === null) return
-    const email = prompt('Email (optional)', l?.email ?? ''); if (email === null) return
-    run('contact', () => setPartyContact(p, email.trim() || null, phone.trim() || null))
-  }
   const markInvited = (p: Party) => { if (!p.invited_at) run('mark', () => updateParty(p.id, { invited_at: new Date().toISOString() })) }
   const email = (p: Party, kind: 'invite' | 'reminder') => run('email', async () => {
     const r = await sendAction({ action: kind, party_id: p.id })
@@ -102,16 +112,16 @@ export default function Guests({ s }: { s: Store }) {
       {err && <div className="bg-bad/10 text-bad rounded-md p-3 mb-4 text-sm">{err}</div>}
       {note && <div className="bg-ok/10 text-ok rounded-md p-3 mb-4 text-sm">{note}</div>}
 
-      {panel === 'add' && <Card title="Invite a family">
+      {panel === 'add' && <Card title={editing ? `Edit invitation · ${editing.name}` : 'Invite a family'}>
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3 text-sm">
           <label className="col-span-2">Family name<input className={inp} value={f.name} onChange={e => setF({ ...f, name: e.target.value })} placeholder="The Ahmed family" autoFocus /></label>
           <label>Phone<input className={inp} value={f.phone} onChange={e => setF({ ...f, phone: e.target.value })} placeholder="414 555 0100" /></label>
           <label>People they can bring<input type="number" min={1} className={inp} value={f.seats} onChange={e => setF({ ...f, seats: e.target.value })} /></label>
           <label>Side<select className={inp} value={f.side ?? ''} onChange={e => setF({ ...f, side: e.target.value as Party['side'] })}><option value="groom">Groom</option><option value="bride">Bride</option><option value="both">Both</option></select></label>
           <label>Email <span className="text-muted">(optional)</span><input className={inp} value={f.email} onChange={e => setF({ ...f, email: e.target.value })} /></label>
-          <div className="col-span-2 md:col-span-4"><div className="text-muted mb-1">Invited to <span className="text-xs">(tap to turn an event on or off)</span></div><div className="flex flex-wrap gap-1">{kids.map(k => <Pill key={k.id} on={f.ids.includes(k.id)} onClick={() => setF({ ...f, ids: f.ids.includes(k.id) ? f.ids.filter(x => x !== k.id) : [...f.ids, k.id] })}>{f.ids.includes(k.id) ? '✓ ' : ''}{k.name}</Pill>)}</div>{!f.ids.length && <div className="text-bad text-xs mt-1">No events ticked. The family would get an empty invitation.</div>}</div>
+          <div className="col-span-2 md:col-span-4"><div className="text-muted mb-1">Invited to <span className="text-xs">(tap to turn an event on or off)</span></div><div className="flex flex-wrap gap-1">{kids.map(k => <Pill key={k.id} on={f.ids.includes(k.id)} onClick={() => setF({ ...f, ids: f.ids.includes(k.id) ? f.ids.filter(x => x !== k.id) : [...f.ids, k.id] })}>{f.ids.includes(k.id) ? '✓ ' : ''}{k.name}</Pill>)}</div>{!f.ids.length && <div className="text-bad text-xs mt-1">No events ticked. The family would get an empty invitation.</div>}{editing && <div className="text-muted text-xs mt-1">An event they already answered stays on their invitation.</div>}</div>
         </div>
-        <div className="flex gap-2 mt-3"><button onClick={add} disabled={!!busy} className={`${btn} bg-navy text-white`}>Invite</button><button onClick={() => setPanel('none')} className={`${btn} border border-line bg-white`}>Cancel</button></div>
+        <div className="flex gap-2 mt-3"><button onClick={add} disabled={!!busy} className={`${btn} bg-navy text-white`}>{editing ? 'Save' : 'Invite'}</button><button onClick={() => { setPanel('none'); setEditing(null); setF({ ...f, name: '', phone: '', email: '', seats: '2', ids: kids.map(k => k.id) }) }} className={`${btn} border border-line bg-white`}>Cancel</button></div>
       </Card>}
 
       {panel === 'paste' && <Card title="Paste a list">
@@ -146,7 +156,8 @@ export default function Guests({ s }: { s: Store }) {
                   {ph ? <>
                     <a className={`${btn} bg-navy text-white`} href={smsHref(ph, smsText(p))} onClick={() => markInvited(p)}>Text</a>
                     <a className={`${btn} border border-line bg-white`} href={waHref(ph, smsText(p))} target="_blank" rel="noopener" onClick={() => markInvited(p)}>WhatsApp</a>
-                  </> : <button className={`${btn} bg-navy text-white`} onClick={() => contact(p)}>Add phone</button>}
+                  </> : <button className={`${btn} bg-navy text-white`} onClick={() => startEdit(p)}>Add phone</button>}
+                  <button className={`${btn} border border-line bg-white`} onClick={() => startEdit(p)}>Edit</button>
                   <button className={`${btn} border border-line bg-white`} onClick={() => setOpen(isOpen ? null : p.id)} aria-label="More">⋯</button>
                 </div>
               </div>
@@ -160,8 +171,6 @@ export default function Guests({ s }: { s: Store }) {
               {(names || p.dua) && <div className="text-sm mt-1.5">{names && <span className="text-muted">{names}</span>}{p.dua && <div className="italic">“{p.dua}”</div>}</div>}
               {isOpen && <div className="flex flex-wrap gap-2 mt-2 text-sm">
                 <button className={`${btn} border border-line bg-white`} onClick={() => copy(p)}>Copy link</button>
-                <button className={`${btn} border border-line bg-white`} onClick={() => seats(p)}>People: {p.seats}</button>
-                <button className={`${btn} border border-line bg-white`} onClick={() => contact(p)}>Phone or email</button>
                 {em && <button className={`${btn} border border-line bg-white`} disabled={!!busy} onClick={() => email(p, p.invited_at && waiting(p) ? 'reminder' : 'invite')}>{p.invited_at ? 'Email a reminder' : 'Email the invitation'}</button>}
                 <button className={`${btn} border border-bad text-bad bg-white`} onClick={() => remove(p)}>Remove</button>
                 <span className="text-muted self-center">Code {p.invite_code}</span>
