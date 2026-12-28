@@ -94,7 +94,7 @@ export default function Guests({ s }: { s: Store }) {
       <div className="mb-4 flex flex-wrap items-end justify-between gap-2">
         <div><h2 className="text-xl font-semibold">Guests</h2><p className="text-muted text-sm">{families(totals.families)} · {totals.people} people invited{totals.unsent ? ` · ${totals.unsent} not sent yet` : ''}{totals.waiting ? ` · ${totals.waiting} no reply yet` : ''}</p></div>
         <div className="flex flex-wrap gap-2">
-          <button onClick={() => setPanel(panel === 'add' ? 'none' : 'add')} className={`${btn} bg-orange text-white`}>Add a family</button>
+          <button onClick={() => setPanel(panel === 'add' ? 'none' : 'add')} className={`${btn} bg-orange text-white`}>Invite a family</button>
           <button onClick={() => setPanel(panel === 'paste' ? 'none' : 'paste')} className={`${btn} border border-line bg-white`}>Paste a list</button>
           <button onClick={() => setPanel(panel === 'events' ? 'none' : 'events')} className={`${btn} border border-line bg-white`}>By event</button>
         </div>
@@ -102,7 +102,7 @@ export default function Guests({ s }: { s: Store }) {
       {err && <div className="bg-bad/10 text-bad rounded-md p-3 mb-4 text-sm">{err}</div>}
       {note && <div className="bg-ok/10 text-ok rounded-md p-3 mb-4 text-sm">{note}</div>}
 
-      {panel === 'add' && <Card title="Add a family">
+      {panel === 'add' && <Card title="Invite a family">
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3 text-sm">
           <label className="col-span-2">Family name<input className={inp} value={f.name} onChange={e => setF({ ...f, name: e.target.value })} placeholder="The Ahmed family" autoFocus /></label>
           <label>Phone<input className={inp} value={f.phone} onChange={e => setF({ ...f, phone: e.target.value })} placeholder="414 555 0100" /></label>
@@ -111,7 +111,7 @@ export default function Guests({ s }: { s: Store }) {
           <label>Email <span className="text-muted">(optional)</span><input className={inp} value={f.email} onChange={e => setF({ ...f, email: e.target.value })} /></label>
           <div className="col-span-2 md:col-span-4"><div className="text-muted mb-1">Invited to <span className="text-xs">(tap to turn an event on or off)</span></div><div className="flex flex-wrap gap-1">{kids.map(k => <Pill key={k.id} on={f.ids.includes(k.id)} onClick={() => setF({ ...f, ids: f.ids.includes(k.id) ? f.ids.filter(x => x !== k.id) : [...f.ids, k.id] })}>{f.ids.includes(k.id) ? '✓ ' : ''}{k.name}</Pill>)}</div>{!f.ids.length && <div className="text-bad text-xs mt-1">No events ticked. The family would get an empty invitation.</div>}</div>
         </div>
-        <div className="flex gap-2 mt-3"><button onClick={add} disabled={!!busy} className={`${btn} bg-navy text-white`}>Add</button><button onClick={() => setPanel('none')} className={`${btn} border border-line bg-white`}>Cancel</button></div>
+        <div className="flex gap-2 mt-3"><button onClick={add} disabled={!!busy} className={`${btn} bg-navy text-white`}>Invite</button><button onClick={() => setPanel('none')} className={`${btn} border border-line bg-white`}>Cancel</button></div>
       </Card>}
 
       {panel === 'paste' && <Card title="Paste a list">
@@ -132,7 +132,7 @@ export default function Guests({ s }: { s: Store }) {
       </div>
 
       <Card>
-        {!list.length ? <p className="text-muted text-sm">{parties.length ? 'No families in this view.' : 'No families yet. Tap Add a family.'}</p> : list.map(p => {
+        {!list.length ? <p className="text-muted text-sm">{parties.length ? 'No families in this view.' : 'No families yet. Tap Invite a family.'}</p> : list.map(p => {
           const ph = leadOf(p)?.phone, em = leadOf(p)?.email, isOpen = open === p.id
           const names = regsOf(p).map(r => r.attending_names).filter(Boolean).filter((v, i, a) => a.indexOf(v) === i).join(' · ')
           return (
